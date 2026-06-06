@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Πρόγραμμα Χώρων Σχολείου</title>
+    <style>
+        :root {
+            --primary: #1a56db;
+            --primary-dark: #1e40af;
+            --space1: #3b82f6;
+            --space2: #10b981;
+            --space3: #f59e0b;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --border: #e2e8f0;
+            --text: #1e293b;
+            --muted: #64748b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* ── Header ── */
+        .header {
+            background: linear-gradient(135deg, #1a56db 0%, #1e3a8a 100%);
+            color: white;
+            padding: 1.25rem 1.75rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+        }
+        .header-icon { font-size: 2rem; }
+        .header h1 { font-size: 1.3rem; font-weight: 700; line-height: 1.2; }
+        .header p  { font-size: 0.85rem; opacity: 0.8; margin-top: 2px; }
+
+        /* ── Nav Tabs ── */
+        .nav-tabs {
+            background: white;
+            display: flex;
+            border-bottom: 2px solid var(--border);
+            padding: 0 1.25rem;
+            overflow-x: auto;
+        }
+        .nav-tab {
+            padding: 0.9rem 1.25rem;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--muted);
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            white-space: nowrap;
+            transition: color 0.15s;
+        }
+        .nav-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+        .nav-tab:hover:not(.active) { color: var(--text); }
+
+        /* ── Container ── */
+        .container { max-width: 980px; margin: 0 auto; padding: 1.5rem; }
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; }
+
+        /* ── Config Notice ── */
+        .config-notice {
+            background: #fef9c3;
+            border: 1px solid #fde047;
+            border-left: 4px solid #eab308;
+            border-radius: 8px;
+            padding: 0.9rem 1.1rem;
+            margin-bottom: 1.5rem;
+            font-size: 0.85rem;
+            color: #713f12;
+        }
+        .config-notice strong { display: block; margin-bottom: 3px; font-size: 0.9rem; }
+
+        /* ── Calendar Controls ── */
+        .cal-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .month-nav { display: flex; align-items: center; gap: 0.75rem; }
+        .month-nav button {
+            width: 34px; height: 34px;
+            border: 1.5px solid var(--border);
+            background: white;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.15s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .month-nav button:hover { background: var(--primary); color: white; border-color: var(--primary); }
+        .month-title { font-size: 1.2rem; font-weight: 700; min-width: 210px; text-align: center; }
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.6rem 1.1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: flex; align-items: center; gap: 0.4rem;
+            transition: background 0.15s;
+        }
+        .btn-primary:hover { background: var(--primary-dark); }
+
+        /* ── Legend ── */
+        .legend {
+            display: flex; gap: 1rem; flex-wrap: wrap;
+            margin-bottom: 1rem; font-size: 0.82rem; color: var(--muted);
+        }
+        .legend-item { display: flex; align-items: center; gap: 6px; }
+        .legend-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+
+        /* ── Calendar Grid ── */
+        .cal-card {
+            background: white;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        }
+        .cal-weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            background: #f8fafc;
+            border-bottom: 1px solid var(--border);
+        }
+        .cal-weekday {
+            padding: 0.65rem 0.5rem;
+            text-align: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); }
+        .cal-day {
+            min-height: 88px;
+            border-right: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            padding: 0.4rem 0.45rem;
+            cursor: pointer;
+            transition: background 0.12s;
+            overflow: hidden;
+        }
+        .cal-day:nth-child(7n)    { border-right: none; }
+        .cal-day:nth-last-child(-n+7) { border-bottom: none; }
+        .cal-day:hover            { background: #f0f7ff; }
+        .cal-day.today            { background: #eff6ff; }
+        .cal-day.other-month      { background: #fafafa; opacity: 0.55; }
+        .day-num {
+            font-size: 0.82rem; font-weight: 600;
+            margin-bottom: 3px; color: var(--text);
+        }
+        .today .day-num {
+            background: var(--primary); color: white;
+            width: 22px; height: 22px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.75rem;
+        }
+        .day-event {
+            font-size: 0.68rem;
+            padding: 2px 5px;
+            border-radius: 3px;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: white;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        /* ── Modals ── */
+        .overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.45);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000; padding: 1rem;
+        }
+        .modal {
+            background: white;
+            border-radius: 16px;
+            padding: 1.75rem;
+            width: 100%; max-width: 510px;
+            max-height: 92vh; overflow-y: auto;
+            box-shadow: 0 24px 64px rgba(0,0,0,0.25);
+        }
+        .modal-header {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            margin-bottom: 1.4rem;
+        }
+        .modal-title { font-size: 1.1rem; font-weight: 700; }
+        .modal-close {
+            width: 30px; height: 30px;
+            border: none; background: #f1f5f9;
+            border-radius: 50%; cursor: pointer;
+            font-size: 1rem; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            transition: background 0.15s;
+        }
+        .modal-close:hover { background: #e2e8f0; }
+
+        /* ── Form ── */
+        .form-group { margin-bottom: 1.1rem; }
+        .form-label {
+            display: block; font-size: 0.83rem;
+            font-weight: 600; margin-bottom: 5px;
+        }
+        .req { color: #ef4444; }
+        .form-control {
+            width: 100%; padding: 0.58rem 0.85rem;
+            border: 1.5px solid var(--border);
+            border-radius: 8px; font-size: 0.92rem;
+            font-family: inherit; background: white;
+            transition: border-color 0.15s;
+            color: var(--text);
+        }
+        .form-control:focus {
+            outline: none; border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(26,86,219,0.1);
+        }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .btn-submit {
+            width: 100%; padding: 0.75rem;
+            background: var(--primary); color: white;
+            border: none; border-radius: 8px;
+            font-size: 0.95rem; font-weight: 700;
+            cursor: pointer; margin-top: 0.5rem;
+            transition: background 0.15s;
+        }
+        .btn-submit:hover    { background: var(--primary-dark); }
+        .btn-submit:disabled { opacity: 0.55; cursor: not-allowed; }
+
+        /* ── Booking cards in day modal ── */
+        .booking-card {
+            border-left: 4px solid;
+            padding: 0.7rem 0.9rem;
+            background: #f8fafc;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 0.7rem;
+        }
+        .booking-card .act { font-weight: 700; margin-bottom: 3px; }
+        .booking-card .meta { font-size: 0.82rem; color: var(--muted); }
+
+        /* ── Alerts ── */
+        .alert {
+            padding: 0.7rem 0.9rem;
+            border-radius: 8px; margin-bottom: 1rem;
+            font-size: 0.87rem;
+        }
+        .alert-success { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+        .alert-error   { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+
+        /* ── List Tab ── */
+        .list-bar {
+            display: flex; gap: 0.75rem; margin-bottom: 1.25rem; flex-wrap: wrap;
+        }
+        .filter-sel {
+            padding: 0.52rem 0.85rem;
+            border: 1.5px solid var(--border);
+            border-radius: 8px; font-size: 0.88rem;
+            background: white; cursor: pointer; color: var(--text);
+        }
+        .filter-sel:focus { outline: none; border-color: var(--primary); }
+        .data-table {
+            width: 100%; border-collapse: collapse;
+            background: white; border-radius: 12px;
+            overflow: hidden; border: 1px solid var(--border);
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        }
+        .data-table th {
+            background: #f1f5f9; padding: 0.7rem 1rem;
+            text-align: left; font-size: 0.75rem; font-weight: 700;
+            color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em;
+        }
+        .data-table td {
+            padding: 0.8rem 1rem; border-top: 1px solid var(--border);
+            font-size: 0.88rem;
+        }
+        .data-table tr:hover td { background: #f8fafc; }
+        .badge {
+            display: inline-block; padding: 2px 9px;
+            border-radius: 20px; font-size: 0.72rem;
+            font-weight: 700; color: white; white-space: nowrap;
+        }
+        .empty-state {
+            text-align: center; padding: 3.5rem; color: var(--muted);
+        }
+        .empty-state .icon { font-size: 2.8rem; margin-bottom: 0.75rem; }
+
+        /* ── Export Tab ── */
+        .export-card {
+            background: white; border-radius: 12px;
+            padding: 2rem; border: 1px solid var(--border);
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        }
+        .export-card h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 0.4rem; }
+        .export-card p  { color: var(--muted); font-size: 0.87rem; margin-bottom: 1.5rem; }
+        .export-row { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+        .btn-export {
+            padding: 0.65rem 1.4rem;
+            background: #dc2626; color: white;
+            border: none; border-radius: 8px;
+            font-size: 0.92rem; font-weight: 700;
+            cursor: pointer; display: flex; align-items: center; gap: 0.4rem;
+            transition: background 0.15s;
+        }
+        .btn-export:hover { background: #b91c1c; }
+
+        /* ── Responsive ── */
+        @media (max-width: 600px) {
+            .container { padding: 1rem; }
+            .cal-day   { min-height: 58px; }
+            .day-event { display: none; }
+            .form-row  { grid-template-columns: 1fr; }
+            .data-table th, .data-table td { padding: 0.55rem 0.65rem; font-size: 0.8rem; }
+            .header h1 { font-size: 1.1rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="header-icon">🏫</div>
+    <div>
+        <h1>Πρόγραμμα Χώρων Σχολείου</h1>
+        <p id="schoolNameHeader">Διαχείριση κρατήσεων χώρων και δραστηριοτήτων</p>
+    </div>
+</div>
+
+<div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('calendar', this)">📅 Ημερολόγιο</button>
+    <button class="nav-tab" onclick="switchTab('list', this)">📋 Λίστα Δραστηριοτήτων</button>
+    <button class="nav-tab" onclick="switchTab('export', this)">📄 Εξαγωγή PDF</button>
+</div>
+
+<div class="container">
+
+    <div class="config-notice" id="configNotice">
+        <strong>⚙️ Απαιτείται αρχική ρύθμιση</strong>
+        Για αποθήκευση σε Google Sheets και αποστολή email, ακολούθησε τις οδηγίες
+        στο αρχείο <strong>google-apps-script.js</strong> και βάλε το URL στη μεταβλητή
+        <code>APPS_SCRIPT_URL</code> παρακάτω (γραμμή ~10 του script). Προς το παρόν
+        τα δεδομένα αποθηκεύονται <strong>τοπικά στον browser</strong>.
+    </div>
+
+    <!-- ═══ CALENDAR TAB ═══ -->
+    <div id="pane-calendar" class="tab-pane active">
+        <div class="cal-controls">
+            <div class="month-nav">
+                <button onclick="changeMonth(-1)" title="Προηγούμενος μήνας">◀</button>
+                <span class="month-title" id="monthTitle"></span>
+                <button onclick="changeMonth(1)"  title="Επόμενος μήνας">▶</button>
+            </div>
+            <button class="btn-primary" onclick="openBookingModal()">➕ Νέα Κράτηση</button>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div>Αίθουσα Εκδηλώσεων</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#10b981"></div>Αύλειος Χώρος</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div>Άλλος Χώρος</div>
+        </div>
+
+        <div class="cal-card">
+            <div class="cal-weekdays">
+                <div class="cal-weekday">Δευ</div>
+                <div class="cal-weekday">Τρί</div>
+                <div class="cal-weekday">Τετ</div>
+                <div class="cal-weekday">Πέμ</div>
+                <div class="cal-weekday">Παρ</div>
+                <div class="cal-weekday">Σάβ</div>
+                <div class="cal-weekday">Κυρ</div>
+            </div>
+            <div class="cal-days" id="calDays"></div>
+        </div>
+    </div>
+
+    <!-- ═══ LIST TAB ═══ -->
+    <div id="pane-list" class="tab-pane">
+        <div class="list-bar">
+            <select class="filter-sel" id="filterSpace" onchange="renderList()">
+                <option value="">Όλοι οι χώροι</option>
+                <option value="Αίθουσα Εκδηλώσεων">Αίθουσα Εκδηλώσεων</option>
+                <option value="Αύλειος Χώρος">Αύλειος Χώρος</option>
+                <option value="Άλλος Χώρος">Άλλος Χώρος</option>
+            </select>
+            <select class="filter-sel" id="filterYear" onchange="renderList()">
+                <option value="">Όλες οι σχολικές χρονιές</option>
+            </select>
+        </div>
+        <div id="listContent"></div>
+    </div>
+
+    <!-- ═══ EXPORT TAB ═══ -->
+    <div id="pane-export" class="tab-pane">
+        <div class="export-card">
+            <h3>🖨️ Εξαγωγή Αναφοράς PDF ανά Σχολική Χρονιά</h3>
+            <p>Επέλεξε τη σχολική χρονιά και πάτησε «Εξαγωγή» για να εκτυπώσεις
+               όλες τις δραστηριότητες με πλήρεις λεπτομέρειες.</p>
+            <div class="export-row">
+                <select class="filter-sel" id="exportYear" style="font-size:0.95rem; padding:0.65rem 1rem;"></select>
+                <button class="btn-export" onclick="exportPDF()">📄 Εξαγωγή PDF</button>
+            </div>
+        </div>
+    </div>
+
+</div><!-- /container -->
+
+<!-- ═══ BOOKING MODAL ═══ -->
+<div class="overlay" id="bookingOverlay" style="display:none" onclick="maybeCloseBooking(event)">
+    <div class="modal">
+        <div class="modal-header">
+            <h2 class="modal-title">➕ Νέα Κράτηση Χώρου</h2>
+            <button class="modal-close" onclick="closeBookingModal()">✕</button>
+        </div>
+        <div id="bookingAlert"></div>
+        <form id="bookingForm" onsubmit="submitBooking(event)">
+            <div class="form-group">
+                <label class="form-label">Ονοματεπώνυμο Υπευθύνου <span class="req">*</span></label>
+                <input type="text" class="form-control" id="fName"
+                       required placeholder="π.χ. Μαρία Παπαδοπούλου">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Χώρος <span class="req">*</span></label>
+                <select class="form-control" id="fSpace" required>
+                    <option value="">— Επιλέξτε χώρο —</option>
+                    <option value="Αίθουσα Εκδηλώσεων">Αίθουσα Εκδηλώσεων</option>
+                    <option value="Αύλειος Χώρος">Αύλειος Χώρος</option>
+                    <option value="Άλλος Χώρος">Άλλος Χώρος</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Δραστηριότητα <span class="req">*</span></label>
+                <input type="text" class="form-control" id="fActivity"
+                       required placeholder="π.χ. Εορτασμός 25ης Μαρτίου">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Ημερομηνία <span class="req">*</span></label>
+                    <input type="date" class="form-control" id="fDate" required>
+                </div>
+                <div></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Ώρα Έναρξης <span class="req">*</span></label>
+                    <input type="time" class="form-control" id="fStart" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Ώρα Λήξης <span class="req">*</span></label>
+                    <input type="time" class="form-control" id="fEnd" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Σχόλια / Παρατηρήσεις</label>
+                <textarea class="form-control" id="fNotes" rows="2"
+                          placeholder="Προαιρετικά σχόλια..."></textarea>
+            </div>
+            <button type="submit" class="btn-submit" id="submitBtn">✅ Αποθήκευση Κράτησης</button>
+        </form>
+    </div>
+</div>
+
+<!-- ═══ DAY MODAL ═══ -->
+<div class="overlay" id="dayOverlay" style="display:none" onclick="maybeCloseDay(event)">
+    <div class="modal">
+        <div class="modal-header">
+            <h2 class="modal-title" id="dayModalTitle"></h2>
+            <button class="modal-close" onclick="closeDayModal()">✕</button>
+        </div>
+        <div id="dayModalBody"></div>
+        <button class="btn-primary" id="dayAddBtn" style="margin-top:1rem; width:100%; justify-content:center;">
+            ➕ Νέα Κράτηση αυτή την ημέρα
+        </button>
+    </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════
+//  ΡΥΘΜΙΣΕΙΣ — αλλάξτε τις παρακάτω τιμές
+// ════════════════════════════════════════════════════════
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyls5YOfjKk4fkfnE_kNHy2OW62LKpFrM2t3ZzDnhIUR0rSnqYPbUo3P7G77PphpPdseA/exec'; // Βάλτε εδώ το URL του Google Apps Script
+const SCHOOL_NAME     = '15ο Δημοτικό Σχολείο Μυτιλήνης';
+
+// ════════════════════════════════════════════════════════
+//  ΣΤΑΘΕΡΕΣ
+// ════════════════════════════════════════════════════════
+const MONTHS = [
+    'Ιανουάριος','Φεβρουάριος','Μάρτιος','Απρίλιος',
+    'Μάιος','Ιούνιος','Ιούλιος','Αύγουστος',
+    'Σεπτέμβριος','Οκτώβριος','Νοέμβριος','Δεκέμβριος'
+];
+const DAYS_LONG = ['Δευτέρα','Τρίτη','Τετάρτη','Πέμπτη','Παρασκευή','Σάββατο','Κυριακή'];
+const SPACE_COLOR = {
+    'Αίθουσα Εκδηλώσεων': '#3b82f6',
+    'Αύλειος Χώρος':       '#10b981',
+    'Άλλος Χώρος':         '#f59e0b'
+};
+
+// ════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════
+let bookings = [];
+let calYear  = new Date().getFullYear();
+let calMonth = new Date().getMonth();
+
+// ════════════════════════════════════════════════════════
+//  HELPERS
+// ════════════════════════════════════════════════════════
+function toISO(d) {
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function fmtDate(iso) {
+    const [y,m,d] = iso.split('-');
+    return `${d}/${m}/${y}`;
+}
+function fmtDateLong(iso) {
+    const dt  = new Date(iso + 'T00:00:00');
+    const dow = DAYS_LONG[(dt.getDay() + 6) % 7];
+    return `${dow}, ${dt.getDate()} ${MONTHS[dt.getMonth()]} ${dt.getFullYear()}`;
+}
+function schoolYear(iso) {
+    const [y,,] = iso.split('-').map(Number);
+    const m = Number(iso.split('-')[1]);
+    return m >= 9 ? `${y}-${y+1}` : `${y-1}-${y}`;
+}
+function color(space) { return SPACE_COLOR[space] || '#6366f1'; }
+
+// ════════════════════════════════════════════════════════
+//  DATA LAYER
+// ════════════════════════════════════════════════════════
+async function loadBookings() {
+    if (APPS_SCRIPT_URL) {
+        try {
+            const res = await fetch(`${APPS_SCRIPT_URL}?action=get`);
+            bookings = await res.json();
+            if (!Array.isArray(bookings)) throw new Error('bad response');
+            document.getElementById('configNotice').style.display = 'none';
+            localStorage.setItem('schoolBookings', JSON.stringify(bookings));
+        } catch {
+            bookings = JSON.parse(localStorage.getItem('schoolBookings') || '[]');
+        }
+    } else {
+        bookings = JSON.parse(localStorage.getItem('schoolBookings') || '[]');
+    }
+    refreshAll();
+}
+
+async function persistBooking(b) {
+    bookings.push(b);
+    localStorage.setItem('schoolBookings', JSON.stringify(bookings));
+
+    if (APPS_SCRIPT_URL) {
+        const qs = new URLSearchParams({
+            action:      'add',
+            responsible: b.responsible,
+            space:       b.space,
+            activity:    b.activity,
+            date:        b.date,
+            startTime:   b.startTime,
+            endTime:     b.endTime,
+            notes:       b.notes
+        });
+        try { await fetch(`${APPS_SCRIPT_URL}?${qs}`); } catch {}
+    }
+}
+
+function refreshAll() {
+    renderCalendar();
+    populateYearSelectors();
+}
+
+// ════════════════════════════════════════════════════════
+//  CALENDAR
+// ════════════════════════════════════════════════════════
+function renderCalendar() {
+    document.getElementById('monthTitle').textContent = `${MONTHS[calMonth]} ${calYear}`;
+
+    const grid      = document.getElementById('calDays');
+    const today     = toISO(new Date());
+    const firstDay  = new Date(calYear, calMonth, 1);
+    const lastDay   = new Date(calYear, calMonth + 1, 0);
+    const prevLast  = new Date(calYear, calMonth, 0);
+
+    let startDow = firstDay.getDay() - 1;
+    if (startDow < 0) startDow = 6;
+
+    const cells = [];
+
+    // prev month fill
+    for (let i = startDow - 1; i >= 0; i--)
+        cells.push(makeCell(prevLast.getDate() - i, new Date(calYear, calMonth - 1, prevLast.getDate() - i), true, today));
+
+    // current month
+    for (let d = 1; d <= lastDay.getDate(); d++)
+        cells.push(makeCell(d, new Date(calYear, calMonth, d), false, today));
+
+    // next month fill
+    const trailing = cells.length % 7 === 0 ? 0 : 7 - (cells.length % 7);
+    for (let d = 1; d <= trailing; d++)
+        cells.push(makeCell(d, new Date(calYear, calMonth + 1, d), true, today));
+
+    grid.innerHTML = '';
+    cells.forEach(c => grid.appendChild(c));
+}
+
+function makeCell(num, date, otherMonth, todayISO) {
+    const iso    = toISO(date);
+    const dayBks = bookings.filter(b => b.date === iso);
+    const isToday = iso === todayISO;
+
+    const cell = document.createElement('div');
+    cell.className = 'cal-day' +
+        (otherMonth ? ' other-month' : '') +
+        (isToday    ? ' today'       : '');
+    cell.onclick = () => openDayModal(iso, dayBks);
+
+    const numEl = document.createElement('div');
+    numEl.className = 'day-num';
+    numEl.textContent = num;
+    cell.appendChild(numEl);
+
+    dayBks.forEach(b => {
+        const ev = document.createElement('div');
+        ev.className = 'day-event';
+        ev.style.background = color(b.space);
+        ev.textContent = `${b.startTime} ${b.activity}`;
+        cell.appendChild(ev);
+    });
+
+    return cell;
+}
+
+function changeMonth(delta) {
+    calMonth += delta;
+    if (calMonth > 11) { calMonth = 0; calYear++; }
+    if (calMonth < 0)  { calMonth = 11; calYear--; }
+    renderCalendar();
+}
+
+// ════════════════════════════════════════════════════════
+//  LIST
+// ════════════════════════════════════════════════════════
+function renderList() {
+    const sp = document.getElementById('filterSpace').value;
+    const yr = document.getElementById('filterYear').value;
+
+    let rows = [...bookings].sort((a, b) => b.date.localeCompare(a.date));
+    if (sp) rows = rows.filter(b => b.space === sp);
+    if (yr) rows = rows.filter(b => schoolYear(b.date) === yr);
+
+    const el = document.getElementById('listContent');
+    if (rows.length === 0) {
+        el.innerHTML = `<div class="empty-state"><div class="icon">📭</div>
+            <p>Δεν βρέθηκαν δραστηριότητες.</p></div>`;
+        return;
+    }
+    el.innerHTML = `
+        <table class="data-table">
+            <thead><tr>
+                <th>Ημερομηνία</th><th>Χώρος</th><th>Δραστηριότητα</th>
+                <th>Ώρα</th><th>Υπεύθυνος</th>
+            </tr></thead>
+            <tbody>
+            ${rows.map(b => `<tr>
+                <td>${fmtDate(b.date)}</td>
+                <td><span class="badge" style="background:${color(b.space)}">${b.space}</span></td>
+                <td>${esc(b.activity)}${b.notes ? `<br><small style="color:var(--muted)">${esc(b.notes)}</small>` : ''}</td>
+                <td style="white-space:nowrap">${b.startTime}–${b.endTime}</td>
+                <td>${esc(b.responsible)}</td>
+            </tr>`).join('')}
+            </tbody>
+        </table>`;
+}
+
+function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ════════════════════════════════════════════════════════
+//  YEAR SELECTORS
+// ════════════════════════════════════════════════════════
+function populateYearSelectors() {
+    const currentSY = schoolYear(toISO(new Date()));
+    const years = [...new Set(bookings.map(b => schoolYear(b.date)))];
+    if (!years.includes(currentSY)) years.push(currentSY);
+    years.sort().reverse();
+
+    const fy = document.getElementById('filterYear');
+    const prev = fy.value;
+    fy.innerHTML = '<option value="">Όλες οι σχολικές χρονιές</option>' +
+        years.map(y => `<option value="${y}"${y===prev?' selected':''}>${y}</option>`).join('');
+
+    const ey = document.getElementById('exportYear');
+    const prevE = ey.value || currentSY;
+    ey.innerHTML = years.map(y =>
+        `<option value="${y}"${y===prevE?' selected':''}>${y}</option>`
+    ).join('');
+}
+
+// ════════════════════════════════════════════════════════
+//  BOOKING MODAL
+// ════════════════════════════════════════════════════════
+function openBookingModal(prefillDate = '') {
+    document.getElementById('bookingForm').reset();
+    document.getElementById('bookingAlert').innerHTML = '';
+    document.getElementById('fDate').value = prefillDate || toISO(new Date());
+    document.getElementById('bookingOverlay').style.display = 'flex';
+}
+function closeBookingModal() {
+    document.getElementById('bookingOverlay').style.display = 'none';
+}
+function maybeCloseBooking(e) {
+    if (e.target === document.getElementById('bookingOverlay')) closeBookingModal();
+}
+
+async function submitBooking(e) {
+    e.preventDefault();
+
+    const startTime = document.getElementById('fStart').value;
+    const endTime   = document.getElementById('fEnd').value;
+    if (endTime <= startTime) {
+        setAlert('bookingAlert', '❌ Η ώρα λήξης πρέπει να είναι μετά την ώρα έναρξης.', 'error');
+        return;
+    }
+
+    const booking = {
+        id:          Date.now().toString(),
+        responsible: document.getElementById('fName').value.trim(),
+        space:       document.getElementById('fSpace').value,
+        activity:    document.getElementById('fActivity').value.trim(),
+        date:        document.getElementById('fDate').value,
+        startTime,
+        endTime,
+        notes:       document.getElementById('fNotes').value.trim(),
+        createdAt:   new Date().toISOString()
+    };
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ Αποθήκευση...';
+
+    try {
+        await persistBooking(booking);
+        setAlert('bookingAlert', '✅ Η κράτηση αποθηκεύτηκε!', 'success');
+        refreshAll();
+        setTimeout(closeBookingModal, 1400);
+    } catch {
+        setAlert('bookingAlert', '❌ Σφάλμα. Δοκιμάστε ξανά.', 'error');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = '✅ Αποθήκευση Κράτησης';
+    }
+}
+
+function setAlert(id, msg, type) {
+    const el = document.getElementById(id);
+    el.innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+    if (type === 'success') setTimeout(() => el.innerHTML = '', 2500);
+}
+
+// ════════════════════════════════════════════════════════
+//  DAY MODAL
+// ════════════════════════════════════════════════════════
+function openDayModal(iso, dayBks) {
+    document.getElementById('dayModalTitle').textContent = fmtDateLong(iso);
+
+    const body = document.getElementById('dayModalBody');
+    if (dayBks.length === 0) {
+        body.innerHTML = '<p style="color:var(--muted);margin-bottom:0.5rem">Δεν υπάρχουν κρατήσεις για αυτή την ημέρα.</p>';
+    } else {
+        body.innerHTML = dayBks.map(b => `
+            <div class="booking-card" style="border-left-color:${color(b.space)}">
+                <div class="act">${esc(b.activity)}</div>
+                <div class="meta">
+                    <strong>${esc(b.space)}</strong> &nbsp;·&nbsp; ${b.startTime}–${b.endTime}
+                    &nbsp;·&nbsp; ${esc(b.responsible)}
+                    ${b.notes ? `<br>${esc(b.notes)}` : ''}
+                </div>
+            </div>`).join('');
+    }
+
+    document.getElementById('dayAddBtn').onclick = () => { closeDayModal(); openBookingModal(iso); };
+    document.getElementById('dayOverlay').style.display = 'flex';
+}
+function closeDayModal() {
+    document.getElementById('dayOverlay').style.display = 'none';
+}
+function maybeCloseDay(e) {
+    if (e.target === document.getElementById('dayOverlay')) closeDayModal();
+}
+
+// ════════════════════════════════════════════════════════
+//  PDF EXPORT (browser print)
+// ════════════════════════════════════════════════════════
+function exportPDF() {
+    const sy       = document.getElementById('exportYear').value;
+    const filtered = bookings
+        .filter(b => schoolYear(b.date) === sy)
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+    if (filtered.length === 0) {
+        alert('Δεν υπάρχουν δραστηριότητες για τη σχολική χρονιά ' + sy + '.');
+        return;
+    }
+
+    const rows = filtered.map((b, i) => `
+        <tr>
+            <td>${i + 1}</td>
+            <td>${fmtDate(b.date)}</td>
+            <td><span style="background:${color(b.space)};color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700">${b.space}</span></td>
+            <td>${b.activity}${b.notes ? ` <em style="color:#888;font-size:11px">(${b.notes})</em>` : ''}</td>
+            <td style="white-space:nowrap">${b.startTime}–${b.endTime}</td>
+            <td>${b.responsible}</td>
+        </tr>`).join('');
+
+    const win = window.open('', '_blank');
+    win.document.write(`<!DOCTYPE html><html lang="el"><head>
+        <meta charset="UTF-8">
+        <title>Αναφορά ${sy} – ${SCHOOL_NAME}</title>
+        <style>
+            body{font-family:Arial,sans-serif;margin:2cm;color:#111}
+            h1{color:#1a56db;font-size:17px;margin-bottom:3px}
+            .sub{font-size:13px;color:#555;margin-bottom:4px}
+            .line{border-bottom:2px solid #1a56db;margin-bottom:24px;padding-bottom:8px}
+            .printed{font-size:11px;color:#999}
+            table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:10px}
+            th{background:#1a56db;color:#fff;padding:7px 9px;text-align:left}
+            td{padding:6px 9px;border-bottom:1px solid #e5e7eb;vertical-align:top}
+            tr:nth-child(even) td{background:#f9fafb}
+            .total{margin-top:18px;font-size:12px;color:#555}
+            footer{margin-top:36px;font-size:10px;color:#aaa;text-align:center;border-top:1px solid #e5e7eb;padding-top:8px}
+            @media print{body{margin:1.2cm}}
+        </style>
+    </head><body>
+        <h1>🏫 ${SCHOOL_NAME}</h1>
+        <div class="sub">Αναφορά Δραστηριοτήτων – Σχολική Χρονιά <strong>${sy}</strong></div>
+        <div class="line printed">Εκτυπώθηκε: ${new Date().toLocaleDateString('el-GR',{day:'2-digit',month:'long',year:'numeric'})}</div>
+        <table>
+            <thead><tr><th>#</th><th>Ημερομηνία</th><th>Χώρος</th><th>Δραστηριότητα</th><th>Ώρα</th><th>Υπεύθυνος</th></tr></thead>
+            <tbody>${rows}</tbody>
+        </table>
+        <p class="total">Σύνολο δραστηριοτήτων: <strong>${filtered.length}</strong></p>
+        <footer>${SCHOOL_NAME} · Πρόγραμμα Χώρων</footer>
+        <script>window.onload=()=>window.print()<\/script>
+    </body></html>`);
+    win.document.close();
+}
+
+// ════════════════════════════════════════════════════════
+//  TAB NAVIGATION
+// ════════════════════════════════════════════════════════
+function switchTab(name, el) {
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('pane-' + name).classList.add('active');
+    el.classList.add('active');
+    if (name === 'list') renderList();
+}
+
+// ════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════
+document.getElementById('schoolNameHeader').textContent = SCHOOL_NAME + ' · Διαχείριση κρατήσεων χώρων';
+loadBookings();
+</script>
+</body>
+</html>
